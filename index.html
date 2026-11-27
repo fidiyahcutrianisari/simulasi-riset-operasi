@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OR-Lab 3D · Riset Operasi Modern</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg: #f1f5f9;
+  --surface: rgba(255, 255, 255, 0.85);
+  --surface-solid: #ffffff;
+  --tx: #0f172a;
+  --mu: #64748b;
+  --ac: #f97316;
+  --ac-glow: rgba(249, 115, 22, 0.25);
+  --bl: #3b82f6;
+  --ok: #10b981;
+  --warn: #f59e0b;
+  --bd: rgba(148, 163, 184, 0.25);
+  --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="dark"] {
+  --bg: #090d16;
+  --surface: rgba(17, 24, 39, 0.78);
+  --surface-solid: #111827;
+  --tx: #f8fafc;
+  --mu: #94a3b8;
+  --ac: #ff7b29;
+  --ac-glow: rgba(255, 123, 41, 0.3);
+  --bl: #38bdf8;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bd: rgba(255, 255, 255, 0.09);
+  --shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  background-image: 
+    radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.08), transparent 35%),
+    radial-gradient(circle at 85% 85%, rgba(255, 123, 41, 0.08), transparent 35%);
+  color: var(--tx);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  line-height: 1.5;
+  min-height: 100vh;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* Header */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--bd);
+  padding: 14px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo-badge {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--ac), #ea580c);
+  display: grid; place-items: center;
+  color: #fff; font-weight: 800; font-size: 16px;
+  box-shadow: 0 4px 15px var(--ac-glow);
+}
+header h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+header p { font-size: 12px; color: var(--mu); }
+.header-actions { display: flex; gap: 8px; }
+
+/* Layout */
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 20px;
+}
+@media (max-width: 1024px) {
+  main { grid-template-columns: 1fr; }
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.card-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mu);
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* KPI Strip */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+@media (max-width: 768px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::after {
+  content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+  background: var(--bl);
+}
+.kpi-card.accent::after { background: var(--ac); }
+.kpi-card.success::after { background: var(--ok); }
+.kpi-label { font-size: 12px; color: var(--mu); font-weight: 600; }
+.kpi-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.kpi-sub { font-size: 11px; color: var(--mu); margin-top: 2px; }
+
+/* Controls & Sliders */
+.control-group { margin-bottom: 16px; }
+.control-header {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; font-weight: 600; margin-bottom: 6px;
+}
+.val-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; font-weight: 700;
+  background: rgba(249, 115, 22, 0.15);
+  color: var(--ac);
+  padding: 2px 8px; border-radius: 6px;
+}
+input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 6px;
+  background: var(--bd); border-radius: 99px; outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--ac); cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 0 10px var(--ac-glow);
+  transition: transform 0.15s ease;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+/* 3D Stage */
+#stage {
+  position: relative;
+  height: 460px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: radial-gradient(circle at center, rgba(56, 189, 248, 0.06) 0%, transparent 75%);
+}
+canvas#cv { display: block; width: 100%; height: 100%; cursor: grab; }
+canvas#cv:active { cursor: grabbing; }
+
+.stage-overlay-top {
+  position: absolute; top: 14px; left: 14px; right: 14px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  pointer-events: none;
+}
+.legend-box {
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 11px;
+  display: flex; flex-direction: column; gap: 5px;
+  pointer-events: auto;
+}
+.legend-item { display: flex; align-items: center; gap: 7px; font-weight: 500; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+.stage-controls {
+  display: flex; gap: 6px; pointer-events: auto;
+}
+.hint-bar {
+  position: absolute; bottom: 12px; left: 14px; right: 14px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; color: var(--mu);
+  pointer-events: none;
+}
+
+/* Charts Grid */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 20px;
+}
+@media (max-width: 768px) {
+  .charts-grid { grid-template-columns: 1fr; }
+}
+.chart-box { position: relative; height: 240px; width: 100%; }
+
+/* Resource Slack Bars */
+.resource-item { margin-top: 14px; }
+.res-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.badge-status {
+  font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700;
+}
+.badge-binding { background: rgba(249, 115, 22, 0.18); color: var(--ac); }
+.badge-slack { background: rgba(16, 185, 129, 0.18); color: var(--ok); }
+.progress-track {
+  width: 100%; height: 10px; background: var(--bd); border-radius: 99px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 99px; transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Table */
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+th { color: var(--mu); font-weight: 600; text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--bd); font-size: 11px; text-transform: uppercase; }
+td { padding: 8px 6px; border-bottom: 1px solid var(--bd); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+tr.best { background: rgba(249, 115, 22, 0.12); color: var(--ac); font-weight: 700; }
+
+/* Buttons & Inputs */
+button {
+  font-family: inherit; font-size: 12px; font-weight: 600;
+  padding: 7px 12px; border-radius: 9px;
+  border: 1px solid var(--bd);
+  background: var(--surface-solid); color: var(--tx);
+  cursor: pointer; transition: all 0.2s ease;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+button:hover { border-color: var(--ac); transform: translateY(-1px); }
+button.primary {
+  background: linear-gradient(135deg, var(--ac), #ea580c);
+  color: #fff; border: none;
+  box-shadow: 0 4px 12px var(--ac-glow);
+}
+button.active-toggle { background: var(--bl); color: #fff; border-color: var(--bl); }
+
+.ai-section { margin-top: 20px; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chat-input-row { display: flex; gap: 8px; }
+input[type=text] {
+  flex: 1; font-family: inherit; font-size: 13px;
+  padding: 10px 14px; border-radius: 10px;
+  border: 1px solid var(--bd); background: var(--bg); color: var(--tx);
+  outline: none;
+}
+input[type=text]:focus { border-color: var(--ac); }
+#out {
+  margin-top: 12px; white-space: pre-wrap;
+  background: var(--bg); border: 1px solid var(--bd);
+  border-radius: 12px; padding: 14px; min-height: 75px;
+  font-size: 13.5px; line-height: 1.6;
+}
+.insight-banner {
+  margin-top: 16px; padding: 14px 16px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(249, 115, 22, 0.12), rgba(56, 189, 248, 0.08));
+  border: 1px solid rgba(249, 115, 22, 0.25);
+  font-size: 13.5px;
+}
+.insight-banner b.hl { color: var(--ac); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-badge">3D</div>
+    <div>
+      <h1>OR-Lab 3D · Linear Programming</h1>
+      <p>Riset Operasi Manajemen · Simulasi Ruang Solusi & Analitik Kendala</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="btnAutoRotate" class="active-toggle" title="Putar kamera otomatis">🔄 Auto-Orbit</button>
+    <button id="btnResetCam" title="Reset sudut pandang 3D">🎯 Reset Kamera</button>
+    <button id="btnTheme" title="Ubah Tema Terang/Gelap">🌓 Tema</button>
+  </div>
+</header>
+
+<main>
+  <!-- SIDEBAR KONTROL -->
+  <aside style="display:flex; flex-direction:column; gap:20px;">
+    <section class="card">
+      <div class="card-title">
+        <span>Parameter Kasus: Pabrik Mebel</span>
+        <span style="color:var(--ac)">Maks Z</span>
+      </div>
+      <p style="font-size:12px; color:var(--mu); margin-bottom:14px;">
+        Atur kontribusi laba dan kapasitas sumber daya untuk melihat perubahan polihedron 3D secara real-time.
+      </p>
+
+      <div class="control-group">
+        <div class="control-header"><span>Laba per Kursi (c₁)</span><span class="val-pill" id="v1">40</span></div>
+        <input type="range" id="c1" min="10" max="70" step="1" value="40">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>Laba per Meja (c₂)</span><span class="val-pill" id="v2">50</span></div>
+        <input type="range" id="c2" min="10" max="70" step="1" value="50">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>Jam Kerja (x + 2y ≤ b₁)</span><span class="val-pill" id="v3">40</span></div>
+        <input type="range" id="b1" min="20" max="80" step="1" value="40">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header"><span>Bahan Baku (4x + 3y ≤ b₂)</span><span class="val-pill" id="v4">120</span></div>
+        <input type="range" id="b2" min="60" max="200" step="2" value="120">
+      </div>
+
+      <div class="control-group" style="margin-bottom:0;">
+        <div class="control-header"><span>Bidang Irisan Target Laba (Z)</span><span class="val-pill" id="v5">600</span></div>
+        <input type="range" id="t" min="0" max="3000" step="10" value="600">
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>Evaluasi Titik Sudut (Extreme Points)</span></div>
+      <table id="tb"></table>
+    </section>
+  </aside>
+
+  <!-- AREA UTAMA: KPI, 3D STAGE, GRAFIK, & AI -->
+  <div>
+    <!-- KPI RINGKASAN OPTIMAL -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Produksi Kursi (x*)</div>
+        <div class="kpi-val" id="kpiX">0</div>
+        <div class="kpi-sub">Unit optimal</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Produksi Meja (y*)</div>
+        <div class="kpi-val" id="kpiY">0</div>
+        <div class="kpi-sub">Unit optimal</div>
+      </div>
+      <div class="kpi-card accent">
+        <div class="kpi-label">Laba Maksimum (Z*)</div>
+        <div class="kpi-val" id="kpiZ" style="color:var(--ac)">0</div>
+        <div class="kpi-sub">Titik puncak polihedron</div>
+      </div>
+      <div class="kpi-card success">
+        <div class="kpi-label">Status Kendala</div>
+        <div class="kpi-val" id="kpiBind" style="font-size:15px; padding-top:4px;">-</div>
+        <div class="kpi-sub" id="kpiBindSub">Analisis sumber daya</div>
+      </div>
+    </div>
+
+    <!-- VISUALISASI 3D IMERSIF -->
+    <section class="card" id="stage">
+      <canvas id="cv"></canvas>
+      
+      <div class="stage-overlay-top">
+        <div class="legend-box">
+          <div class="legend-item"><span class="dot" style="background:#ff7b29; box-shadow:0 0 8px #ff7b29;"></span> Puncak Laba Maksimum (Z*)</div>
+          <div class="legend-item"><span class="dot" style="background:#eab308;"></span> Dinding Kendala 1 (Jam Kerja)</div>
+          <div class="legend-item"><span class="dot" style="background:#a855f7;"></span> Dinding Kendala 2 (Bahan Baku)</div>
+          <div class="legend-item"><span class="dot" style="background:rgba(255,123,41,0.4); border:1px solid #ff7b29;"></span> Bidang Irisan Laba Target</div>
+        </div>
+      </div>
+
+      <div class="hint-bar">
+        <span>🖱️ Klik & Seret: Putar 360° · Scroll: Zoom · Klik Kanan: Geser</span>
+        <span id="coordHover" style="font-family:'JetBrains Mono',monospace;">Polihedron Feasible Region 3D</span>
+      </div>
+    </section>
+
+    <!-- INSIGHT MANAJERIAL -->
+    <div class="insight-banner" id="ins"></div>
+
+    <!-- GRAFIK ANALITIK: PRODUKSI/LABA & BINDING/SLACK -->
+    <div class="charts-grid">
+      <section class="card">
+        <div class="card-title">
+          <span>Grafik Laba & Komposisi Produksi Titik Sudut</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartCorner"></canvas>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span>Analisis Kendala: Binding vs Slack (Sisa)</span>
+        </div>
+        <div class="chart-box" style="height:145px;">
+          <canvas id="chartConstraint"></canvas>
+        </div>
+        <div id="slackDetails"></div>
+      </section>
+    </div>
+
+    <!-- TUTOR AI -->
+    <section class="card ai-section">
+      <div class="card-title"><span>Tutor AI · Asisten Keputusan Manajerial</span></div>
+      <div class="btns">
+        <button class="primary" data-q="Jelaskan solusi optimal kasus saya saat ini dengan bahasa manajerial.">✨ Jelaskan Solusi Optimal</button>
+        <button data-q="Kendala mana yang binding dan mana yang memiliki slack? Apa rekomendasi strategis untuk manajer?">📊 Analisis Binding & Slack</button>
+        <button data-q="Mengapa solusi optimal selalu berada di titik sudut daerah layak? Gunakan analogi bisnis.">📐 Mengapa Titik Sudut?</button>
+        <button data-q="Buat satu soal cerita LP baru bertema manajemen (angka berbeda) untuk saya latih. Jangan beri jawabannya dulu.">📝 Buat Soal Latihan</button>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="free" placeholder="Tanyakan analisis sensitivitas, shadow price, atau jawab soal latihan...">
+        <button class="primary" id="send">Kirim</button>
+      </div>
+      <div id="out">Pilih tombol analisis cepat di atas atau ajukan pertanyaan. Tutor AI membaca kondisi 3D dan grafik Anda secara langsung.</div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let P = {}, V = [], best = null;
+let autoRotate = true;
+let cornerChart = null, constraintChart = null;
+
+// Format angka
+const f = n => Math.round(n * 100) / 100;
+
+// Baca input slider
+function read() {
+  P = {
+    c1: +$('c1').value,
+    c2: +$('c2').value,
+    b1: +$('b1').value,
+    b2: +$('b2').value,
+    t: +$('t').value
+  };
+  $('v1').textContent = P.c1;
+  $('v2').textContent = P.c2;
+  $('v3').textContent = P.b1;
+  $('v4').textContent = P.b2;
+  $('v5').textContent = P.t;
+}
+
+// Solver Linear Programming (Metode Titik Sudut)
+function solve() {
+  const L = [
+    [-1, 0, 0],
+    [0, -1, 0],
+    [1, 2, P.b1],
+    [4, 3, P.b2]
+  ];
+  const pts = [];
+  for (let i = 0; i < 4; i++) {
+    for (let j = i + 1; j < 4; j++) {
+      const [a1, b1, c1] = L[i], [a2, b2, c2] = L[j];
+      const d = a1 * b2 - a2 * b1;
+      if (Math.abs(d) < 1e-9) continue;
+      const x = (c1 * b2 - c2 * b1) / d;
+      const y = (a1 * c2 - a2 * c1) / d;
+      if (L.every(([a, b, c]) => a * x + b * y <= c + 1e-6) &&
+          !pts.some(p => Math.abs(p.x - x) < 1e-6 && Math.abs(p.y - y) < 1e-6)) {
+        pts.push({ x: Math.max(0, x), y: Math.max(0, y) });
+      }
+    }
+  }
+  const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+  const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  pts.sort((p, q) => Math.atan2(p.y - cy, p.x - cx) - Math.atan2(q.y - cy, q.x - cx));
+  pts.forEach((p, idx) => {
+    p.label = String.fromCharCode(65 + idx);
+    p.z = P.c1 * p.x + P.c2 * p.y;
+  });
+  V = pts;
+  best = pts.reduce((m, p) => p.z > m.z ? p : m, pts[0]);
+}
+
+// ==========================================
+// THREE.JS IMMERSIVE 3D ENGINE
+// ==========================================
+const S = 0.1, K = 0.0012;
+const cv = $('cv');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+R.shadowMap.enabled = true;
+R.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const sc = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+
+// Pencahayaan 3D Dramatis
+sc.add(new THREE.AmbientLight(0xffffff, 0.65));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+dirLight.position.set(6, 12, 8);
+dirLight.castShadow = true;
+sc.add(dirLight);
+
+const rimLight = new THREE.PointLight(0x38bdf8, 0.8, 20);
+rimLight.position.set(-2, 5, -2);
+sc.add(rimLight);
+
+const G = new THREE.Group();
+sc.add(G);
+
+const TGT = new THREE.Vector3(2.2, 1.1, 2.2);
+const cs = { th: 0.85, ph: 1.02, r: 9.2 };
+
+function makeSpriteLabel(text, x, y, z, color, bg = 'rgba(15,23,42,0.75)') {
+  const c = document.createElement('canvas');
+  c.width = 320; c.height = 76;
+  const g = c.getContext('2d');
+  g.fillStyle = bg;
+  g.beginPath();
+  g.roundRect(16, 12, 288, 52, 14);
+  g.fill();
+  g.strokeStyle = color;
+  g.lineWidth = 3;
+  g.stroke();
+
+  g.font = 'bold 26px "Plus Jakarta Sans", sans-serif';
+  g.fillStyle = '#ffffff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, 160, 39);
+
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(c),
+    transparent: true,
+    depthTest: false
+  }));
+  s.position.set(x, y, z);
+  s.scale.set(1.75, 0.42, 1);
+  return s;
+}
+
+function makeLine(pts, col, dashed = false) {
+  const geo = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p)));
+  const mat = dashed
+    ? new THREE.LineDashedMaterial({ color: col, dashSize: 0.15, gapSize: 0.1 })
+    : new THREE.LineBasicMaterial({ color: col });
+  const l = new THREE.Line(geo, mat);
+  if (dashed) l.computeLineDistances();
+  return l;
+}
+
+// Elemen Statis (Lantai Grid & Sumbu XYZ)
+const stat = new THREE.Group();
+sc.add(stat);
+const grid = new THREE.GridHelper(6.4, 16, 0x64748b, 0x334155);
+grid.position.set(3.2, 0, 3.2);
+grid.material.opacity = 0.25;
+grid.material.transparent = true;
+stat.add(grid);
+
+stat.add(
+  makeLine([[0, 0, 0], [6.4, 0, 0]], 0x38bdf8),
+  makeLine([[0, 0, 0], [0, 0, 6.4]], 0x34d399),
+  makeLine([[0, 0, 0], [0, 4.2, 0]], 0xff7b29)
+);
+stat.add(
+  makeSpriteLabel('X : Kursi', 6.7, 0.2, 0, '#38bdf8'),
+  makeSpriteLabel('Y : Meja', 0, 0.2, 6.7, '#34d399'),
+  makeSpriteLabel('Z : Laba', 0, 4.5, 0, '#ff7b29')
+);
+
+let beaconRing = null, optSphere = null;
+
+function build3D() {
+  while (G.children.length) {
+    const o = G.children.pop();
+    if (o.geometry) o.geometry.dispose();
+  }
+  const n = V.length;
+  if (n < 3) return;
+
+  const top = V.map(p => new THREE.Vector3(p.x * S, p.z * K, p.y * S));
+  const bot = V.map(p => new THREE.Vector3(p.x * S, 0, p.y * S));
+  const cx = V.reduce((s, p) => s + p.x, 0) / n;
+  const cy = V.reduce((s, p) => s + p.y, 0) / n;
+  const cT = new THREE.Vector3(cx * S, (P.c1 * cx + P.c2 * cy) * K, cy * S);
+  const cB = new THREE.Vector3(cx * S, 0, cy * S);
+
+  // 1. Polihedron 3D (Volume Daerah Layak + Ketinggian Laba)
+  const pos = [], col = [], zmax = Math.max(best.z, 1), cc = new THREE.Color();
+  const pushCol = h => {
+    cc.set(0x0284c7).lerp(new THREE.Color(0xff7b29), Math.min(1, h / K / zmax));
+    col.push(cc.r, cc.g, cc.b);
+  };
+  const tri = (a, b, c) => {
+    [a, b, c].forEach(v => { pos.push(v.x, v.y, v.z); pushCol(v.y); });
+  };
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    tri(cT, top[i], top[j]);
+    tri(cB, bot[j], bot[i]);
+    tri(bot[i], bot[j], top[j]);
+    tri(bot[i], top[j], top[i]);
+  }
+  const polyGeo = new THREE.BufferGeometry();
+  polyGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  polyGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  polyGeo.computeVertexNormals();
+
+  G.add(new THREE.Mesh(polyGeo, new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.78,
+    roughness: 0.25,
+    metalness: 0.1,
+    side: THREE.DoubleSide
+  })));
+
+  // Garis tepi atas & alas
+  G.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(top), new THREE.LineBasicMaterial({ color: 0xffffff })));
+  G.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(bot), new THREE.LineBasicMaterial({ color: 0x38bdf8 })));
+
+  // 2. Dinding Pembatas Kendala Vertikal Transparan (Immersive Walls)
+  const maxH = Math.max(best.z * K + 0.4, 2.2);
+  const walls = [
+    { a: 1, b: 2, rhs: P.b1, color: 0xeab308 }, // Kendala 1: Jam Kerja
+    { a: 4, b: 3, rhs: P.b2, color: 0xa855f7 }  // Kendala 2: Bahan Baku
+  ];
+  walls.forEach(w => {
+    const xEnd = (w.rhs / w.a) * S;
+    const zEnd = (w.rhs / w.b) * S;
+    const wGeo = new THREE.BufferGeometry();
+    const verts = new Float32Array([
+      xEnd, 0, 0,
+      0, 0, zEnd,
+      0, maxH, zEnd,
+      xEnd, 0, 0,
+      0, maxH, zEnd,
+      xEnd, maxH, 0
+    ]);
+    wGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    wGeo.computeVertexNormals();
+    G.add(new THREE.Mesh(wGeo, new THREE.MeshBasicMaterial({
+      color: w.color,
+      transparent: true,
+      opacity: 0.11,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })));
+    G.add(makeLine([[xEnd, 0, 0], [0, 0, zEnd]], w.color));
+    G.add(makeLine([[xEnd, maxH, 0], [0, maxH, zEnd]], w.color, true));
+  });
+
+  // 3. Titik Sudut & Proyeksi Proyektor
+  V.forEach((p, i) => {
+    const isB = p === best;
+    const sphere = new THREE.Mesh(
+      new THREE.SphereGeometry(isB ? 0.15 : 0.08, 20, 16),
+      new THREE.MeshStandardMaterial({
+        color: isB ? 0xff7b29 : 0x38bdf8,
+        emissive: isB ? 0xff5500 : 0x000000,
+        emissiveIntensity: isB ? 0.6 : 0
+      })
+    );
+    sphere.position.copy(top[i]);
+    G.add(sphere);
+    if (isB) optSphere = sphere;
+
+    // Tiang proyeksi vertikal dari alas ke permukaan laba
+    G.add(makeLine([[top[i].x, 0, top[i].z], [top[i].x, top[i].y, top[i].z]], isB ? 0xff7b29 : 0x94a3b8, !isB));
+  });
+
+  // 4. Beacon & Label Titik Optimal
+  const bt = top[V.indexOf(best)];
+  beaconRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.18, 0.28, 32),
+    new THREE.MeshBasicMaterial({ color: 0xff7b29, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  beaconRing.rotation.x = -Math.PI / 2;
+  beaconRing.position.set(bt.x, bt.y + 0.02, bt.z);
+  G.add(beaconRing);
+
+  G.add(makeSpriteLabel(`OPT ${best.label}: (${f(best.x)}, ${f(best.y)}) → Z=${f(best.z)}`, bt.x, bt.y + 0.55, bt.z, '#ff7b29'));
+
+  // 5. Bidang Irisan Target Laba Z (Iso-Profit Plane)
+  const planeGeo = new THREE.PlaneGeometry(6.4, 6.4);
+  const planeMesh = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({
+    color: 0xff7b29,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  }));
+  planeMesh.rotation.x = -Math.PI / 2;
+  planeMesh.position.set(3.2, P.t * K, 3.2);
+  G.add(planeMesh);
+}
+
+// ==========================================
+// UPDATE TABEL, KPI, & GRAFIK ANALITIK
+// ==========================================
+function updateAnalytics() {
+  // 1. Update KPI Cards
+  $('kpiX').textContent = f(best.x);
+  $('kpiY').textContent = f(best.y);
+  $('kpiZ').textContent = f(best.z);
+
+  // Hitung Penggunaan Sumber Daya (LHS) & Sisa (Slack)
+  const used1 = best.x + 2 * best.y;
+  const slack1 = Math.max(0, P.b1 - used1);
+  const bind1 = slack1 < 1e-4;
+
+  const used2 = 4 * best.x + 3 * best.y;
+  const slack2 = Math.max(0, P.b2 - used2);
+  const bind2 = slack2 < 1e-4;
+
+  const bindList = [];
+  if (bind1) bindList.push('Jam Kerja');
+  if (bind2) bindList.push('Bahan Baku');
+  $('kpiBind').textContent = bindList.length ? bindList.join(' & ') : 'Tidak Ada';
+  $('kpiBindSub').textContent = bindList.length ? 'Kendala aktif (Binding)' : 'Semua berlebih';
+
+  // 2. Update Tabel Titik Sudut
+  $('tb').innerHTML = '<tr><th>Titik</th><th>Produksi (x, y)</th><th>Total Laba (Z)</th></tr>';
+  V.forEach(p => {
+    const r = $('tb').insertRow();
+    if (p === best) r.className = 'best';
+    r.insertCell().textContent = p.label + (p === best ? ' ★' : '');
+    r.insertCell().textContent = `(${f(p.x)}, ${f(p.y)})`;
+    r.insertCell().textContent = f(p.z);
+  });
+
+  // 3. Update Progress Bar Detail Binding vs Slack
+  const pct1 = Math.min(100, (used1 / P.b1) * 100);
+  const pct2 = Math.min(100, (used2 / P.b2) * 100);
+  $('slackDetails').innerHTML = `
+    <div class="resource-item">
+      <div class="res-top">
+        <span>Kendala 1: Jam Kerja (${f(used1)} / ${P.b1} jam)</span>
+        <span class="badge-status ${bind1 ? 'badge-binding' : 'badge-slack'}">
+          ${bind1 ? 'BINDING (Habis Terpakai)' : `SLACK: Sisa ${f(slack1)} jam`}
+        </span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${pct1}%; background:${bind1 ? 'var(--ac)' : 'var(--ok)'}"></div>
+      </div>
+    </div>
+    <div class="resource-item">
+      <div class="res-top">
+        <span>Kendala 2: Bahan Baku (${f(used2)} / ${P.b2} unit)</span>
+        <span class="badge-status ${bind2 ? 'badge-binding' : 'badge-slack'}">
+          ${bind2 ? 'BINDING (Habis Terpakai)' : `SLACK: Sisa ${f(slack2)} unit`}
+        </span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${pct2}%; background:${bind2 ? 'var(--ac)' : 'var(--ok)'}"></div>
+      </div>
+    </div>
+  `;
+
+  // 4. Insight Manajerial
+  $('ins').innerHTML = `
+    💡 <b>Keputusan Manajerial Optimal:</b> Produksi <b class="hl">${f(best.x)} unit Kursi</b> dan <b class="hl">${f(best.y)} unit Meja</b> menghasilkan laba maksimum sebesar <b class="hl">${f(best.z)}</b>. 
+    Sumber daya <b>${bind1 ? 'Jam Kerja berstatus Binding (0 sisa)' : 'Jam Kerja memiliki Slack ' + f(slack1)}</b>, sedangkan <b>${bind2 ? 'Bahan Baku berstatus Binding (0 sisa)' : 'Bahan Baku memiliki Slack ' + f(slack2)}</b>.
+  `;
+
+  renderCharts(used1, slack1, used2, slack2);
+}
+
+function renderCharts(u1, s1, u2, s2) {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const textColor = isDark ? '#94a3b8' : '#475569';
+  const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
+  // Grafik 1: Perbandingan Laba & Produksi per Titik Sudut
+  const labels = V.map(p => `Titik ${p.label} (${f(p.x)},${f(p.y)})`);
+  const dataZ = V.map(p => f(p.z));
+  const bgColors = V.map(p => p === best ? '#ff7b29' : 'rgba(56, 189, 248, 0.55)');
+
+  if (cornerChart) cornerChart.destroy();
+  cornerChart = new Chart($('chartCorner'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Total Laba (Z)',
+        data: dataZ,
+        backgroundColor: bgColors,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            afterLabel: (ctx) => {
+              const pt = V[ctx.dataIndex];
+              return `Kursi (x): ${f(pt.x)} | Meja (y): ${f(pt.y)}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+        y: { ticks: { color: textColor, font: { size: 11 } }, grid: { color: gridColor } }
+      }
+    }
+  });
+
+  // Grafik 2: Stacked Horizontal Bar (Terpakai vs Slack)
+  if (constraintChart) constraintChart.destroy();
+  constraintChart = new Chart($('chartConstraint'), {
+    type: 'bar',
+    data: {
+      labels: ['Jam Kerja', 'Bahan Baku'],
+      datasets: [
+        {
+          label: 'Terpakai (Used)',
+          data: [f(u1), f(u2)],
+          backgroundColor: ['#f97316', '#8b5cf6'],
+          borderRadius: 4
+        },
+        {
+          label: 'Sisa (Slack)',
+          data: [f(s1), f(s2)],
+          backgroundColor: ['rgba(16, 185, 129, 0.35)', 'rgba(16, 185, 129, 0.35)'],
+          borderColor: '#10b981',
+          borderWidth: 1,
+          borderRadius: 4
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: { color: textColor, boxWidth: 12, font: { size: 11 } }
+        }
+      },
+      scales: {
+        x: { stacked: true, ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } },
+        y: { stacked: true, ticks: { color: textColor, font: { size: 11, weight: 'bold' } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function upd() {
+  read();
+  solve();
+  build3D();
+  updateAnalytics();
+}
+
+// ==========================================
+// KAMERA & INTERAKSI 3D
+// ==========================================
+function updateCamera() {
+  cam.position.set(
+    TGT.x + cs.r * Math.sin(cs.ph) * Math.cos(cs.th),
+    TGT.y + cs.r * Math.cos(cs.ph),
+    TGT.z + cs.r * Math.sin(cs.ph) * Math.sin(cs.th)
+  );
+  cam.lookAt(TGT);
+}
+
+function resizeStage() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  R.setPixelRatio(Math.min(devicePixelRatio, 2));
+  R.setSize(w, h, false);
+  cam.aspect = w / h;
+  cam.updateProjectionMatrix();
+}
+new ResizeObserver(resizeStage).observe($('stage'));
+
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  drag = [e.clientX, e.clientY];
+  autoRotate = false;
+  $('btnAutoRotate').classList.remove('active-toggle');
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointerup', () => { drag = null; });
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  cs.th -= (e.clientX - drag[0]) * 0.008;
+  cs.ph = Math.max(0.18, Math.min(1.48, cs.ph - (e.clientY - drag[1]) * 0.008));
+  drag = [e.clientX, e.clientY];
+});
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  cs.r = Math.max(4.5, Math.min(18, cs.r + e.deltaY * 0.008));
+}, { passive: false });
+
+// Animation Loop (dengan efek denyut pada titik optimal)
+let clock = 0;
+(function loop() {
+  requestAnimationFrame(loop);
+  clock += 0.04;
+  if (autoRotate && !drag) cs.th += 0.0035;
+  if (beaconRing) {
+    const scale = 1 + Math.sin(clock) * 0.22;
+    beaconRing.scale.set(scale, scale, 1);
+  }
+  updateCamera();
+  R.render(sc, cam);
+})();
+
+// Event Listeners UI
+['c1', 'c2', 'b1', 'b2', 't'].forEach(id => $(id).addEventListener('input', upd));
+
+$('btnAutoRotate').onclick = function () {
+  autoRotate = !autoRotate;
+  this.classList.toggle('active-toggle', autoRotate);
+};
+
+$('btnResetCam').onclick = () => {
+  cs.th = 0.85; cs.ph = 1.02; cs.r = 9.2;
+};
+
+$('btnTheme').onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  upd();
+};
+
+// ==========================================
+// TUTOR AI INTEGRATION
+// ==========================================
+let sample = null;
+try { window.claude && claude.use('sample').then(s => { sample = s; }).catch(() => {}); } catch (e) {}
+
+function ctx() {
+  const u1 = best.x + 2 * best.y, u2 = 4 * best.x + 3 * best.y;
+  return `Model LP saat ini: Maks Z = ${P.c1}x + ${P.c2}y (x=kursi, y=meja). Kendala: x + 2y <= ${P.b1} (terpakai ${f(u1)}, slack ${f(P.b1 - u1)}); 4x + 3y <= ${P.b2} (terpakai ${f(u2)}, slack ${f(P.b2 - u2)}). Optimum: x=${f(best.x)}, y=${f(best.y)}, Z=${f(best.z)}.`;
+}
+
+async function ask(q) {
+  const o = $('out');
+  if (!sample) {
+    o.textContent = '💡 Simulasi 3D & Grafik Analitik aktif penuh! (Fitur Tutor AI memerlukan koneksi runtime AI aktif. Berdasarkan data saat ini: produksi optimal adalah ' + f(best.x) + ' kursi & ' + f(best.y) + ' meja dengan laba maksimum ' + f(best.z) + '.)';
+    return;
+  }
+  o.textContent = 'Tutor sedang menganalisis model 3D Anda…';
+  const pr = `Kamu adalah tutor Riset Operasi untuk mahasiswa Manajemen. Gunakan bahasa Indonesia yang ramah, kaitkan dengan keputusan bisnis. Maksimal 150 kata. Akhiri dengan 1 pertanyaan pemantik.\n\n${ctx()}\n\nPertanyaan: ${q}`;
+  try {
+    await sample(pr, { cache: false, onText: ({ text }) => { o.textContent = text; } });
+  } catch (e) {
+    o.textContent = 'Tutor AI sedang tidak tersedia, silakan gunakan grafik dan simulasi 3D di atas.';
+  }
+}
+
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => ask(b.dataset.q));
+$('send').onclick = () => { const v = $('free').value.trim(); if (v) { ask(v); $('free').value = ''; } };
+$('free').addEventListener('keydown', e => { if (e.key === 'Enter') $('send').click(); });
+
+resizeStage();
+upd();
+</script>
+</body>
+</html>
